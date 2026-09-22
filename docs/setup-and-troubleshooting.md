@@ -844,20 +844,9 @@ curl -s 'http://pg-node-1:9187/probe?auth_module=postgres&target=127.0.0.1:5432/
   | grep -c '^pg_statio_user_indexes'     # expect 99 on appdb_7, 0 on postgres
 ```
 
-## 6. Stale entries in the notes
+## 6. The dashboard rebuild
 
-| file | line | correction |
-|---|---|---|
-| `postgres exporter.txt` | `git clone ... --dept=1` | `--depth=1` |
-| `postgres exporter.txt` | Prometheus target `["trading:9187"]` | `['pg-node-1:9187','pg-node-2:9187','pg-node-3:9187']` — what the live Prometheus on 10.0.0.20 actually scrapes; `trading` does not resolve |
-| `postgres cluster setup.txt` | `etcd3.hosts: 10.0.0.11,.202,.203` | `etcd-1.internal.example:2379,etcd-2.internal.example:2379,etcd-3.internal.example:2379` (= `10.0.0.31/.32/.33`) — etcd now runs on etcd-1/11/12, not on the DB nodes. Prometheus already scrapes them under those FQDNs, so they resolve. |
-
-Patroni reads `etcd3.hosts` only at start-up, so each node needs a `systemctl restart
-patroni` (replicas first) after editing `/etc/patroni/patroni.yml`.
-
-## 7. The other dashboard
-
-`PostgreSQL Monitoring Dashboard 24298.json` was built for **nbari/pg_exporter**, a different
+`dashboards/postgresql-patroni.json` started life as grafana.com dashboard 24298, built for **nbari/pg_exporter**, a different
 project with a different metric namespace. Against prometheus-community/postgres_exporter 0.20.1,
 136 of its 180 metric names did not exist and 111 of its 158 panels drew nothing.
 
@@ -907,7 +896,7 @@ Import it over the existing dashboard: **Dashboards → New → Import → Uploa
 its identity (`metadata.name: pg_exporter_monitoring`), so it replaces the old copy instead of
 adding a second one.
 
-### 7a. What is still empty, and why
+### 6a. What is still empty, and why
 
 On an idle cluster 16 expressions legitimately return nothing: the lock-wait panels, the on-CPU
 backend panels, "Tables Since Last Automatic Maintenance" (autovacuum has not fired yet) and the
