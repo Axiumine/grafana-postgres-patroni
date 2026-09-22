@@ -1,0 +1,37 @@
+# /etc/systemd/system/postgres_exporter.service
+# One instance per PostgreSQL node. Runs against the local socket/loopback.
+[Unit]
+Description=Prometheus PostgreSQL Exporter
+Wants=network-online.target
+After=network-online.target postgresql.service
+
+[Service]
+Type=simple
+User=postgres
+Group=postgres
+
+# /metrics takes its DSN from the environment, NOT from the config file.
+# The config file's auth_modules: block only feeds the multi-target /probe endpoint.
+Environment="DATA_SOURCE_NAME=postgresql://u_monitor:CHANGEME_monitor_password@127.0.0.1:5432/postgres?sslmode=disable"
+
+ExecStart=/usr/local/bin/postgres_exporter \
+  --web.listen-address=:9187 \
+  --config.file=/etc/postgres_exporter/postgres_exporter.yml \
+  --collection-timeout=3s \
+  --collector.buffercache_summary \
+  --collector.database_wraparound \
+  --collector.long_running_transactions \
+  --collector.postmaster \
+  --collector.process_idle \
+  --collector.stat_activity_autovacuum \
+  --collector.stat_checkpointer \
+  --collector.stat_statements \
+  --collector.stat_wal_receiver \
+  --collector.statio_user_indexes \
+  --collector.xlog_location
+
+Restart=on-failure
+RestartSec=5s
+
+[Install]
+WantedBy=multi-user.target

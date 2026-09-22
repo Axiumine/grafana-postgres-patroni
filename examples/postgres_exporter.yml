@@ -1,0 +1,11 @@
+# /etc/postgres_exporter/postgres_exporter.yml
+# This file is used ONLY by the multi-target /probe endpoint.
+# /metrics ignores it entirely — see DATA_SOURCE_NAME in the systemd unit.
+auth_modules:
+  postgres:
+    type: userpass
+    userpass:
+      username: u_monitor
+      password: CHANGEME_monitor_password
+    options:
+      sslmode: disable

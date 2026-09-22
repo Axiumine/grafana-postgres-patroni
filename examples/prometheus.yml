@@ -1,0 +1,66 @@
+# Relevant excerpt of /etc/prometheus/prometheus.yml
+# Three jobs: the exporters, Patroni's own endpoint, and the per-database /probe job.
+
+global:
+  scrape_interval: 15s
+  scrape_timeout: 10s
+
+scrape_configs:
+
+  # 1. postgres_exporter /metrics — one target per PostgreSQL node.
+  #    5s is safe here: /metrics for a single DSN completes in ~50-150 ms.
+  - job_name: 'PostgreSQL Servers'
+    scrape_interval: 5s
+    scrape_timeout: 4s
+    static_configs:
+      - targets:
+          - pg-node-1:9187
+          - pg-node-2:9187
+          - pg-node-3:9187
+
+  # 2. Patroni's built-in Prometheus endpoint (Patroni >= 2.1.0), port 8008.
+  #    This is where every patroni_* metric in the dashboard comes from —
+  #    postgres_exporter does not expose cluster role, leader or pending-restart state.
+  - job_name: 'patroni'
+    scrape_interval: 5s
+    scrape_timeout: 4s
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - pg-node-1:8008
+          - pg-node-2:8008
+          - pg-node-3:8008
+
+  # 3. Per-database table/index statistics through the multi-target /probe endpoint.
+  #    Only three metric families are per-database; everything else /probe returns is a
+  #    duplicate of what job 1 already scraped, which is what metric_relabel_configs drops.
+  - job_name: postgres_databases
+    scrape_interval: 30s
+    scrape_timeout: 20s
+    metrics_path: /probe
+    params:
+      auth_module: [postgres]
+    static_configs:
+      - targets:
+          - 127.0.0.1:5432/appdb_1
+          - 127.0.0.1:5432/appdb_2
+          - 127.0.0.1:5432/appdb_3
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: database
+      - target_label: __address__
+        replacement: pg-node-1:9187
+    metric_relabel_configs:
+      - source_labels: [__name__]
+        regex: 'pg_stat_user_tables_.*|pg_statio_user_tables_.*|pg_statio_user_indexes_.*'
+        action: keep
+
+  # node_exporter, for the Host CPU / Memory row.
+  - job_name: node_exporter
+    static_configs:
+      - targets:
+          - pg-node-1:9100
+          - pg-node-2:9100
+          - pg-node-3:9100
