@@ -1,25 +1,159 @@
-# PostgreSQL + Patroni monitoring — postgres_exporter 0.20.1
+# PostgreSQL + Patroni monitoring | postgres_exporter
+
+[![Grafana Dashboard](https://img.shields.io/badge/Grafana-25814-orange?logo=grafana)](https://grafana.com/grafana/dashboards/25814/)
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+
+Published on Grafana.com: **[PostgreSQL + Patroni monitoring — ID 25814](https://grafana.com/grafana/dashboards/25814/)**
+
+![Screenshots](screenshots/1.png)
+
+[22 screenshots →](screenshots/)
 
 A 137-panel Grafana dashboard for a Patroni-managed PostgreSQL cluster scraped by
 [prometheus-community/postgres_exporter](https://github.com/prometheus-community/postgres_exporter)
 v0.20.1, plus the field notes from getting there.
 
-Every panel in this dashboard was verified against a live Prometheus before release: each
-query was executed, its result inspected, and panels whose metric does not exist in
-postgres_exporter 0.20.1 were deleted rather than left to draw an empty graph. No panel
-here is aspirational.
+Every panel was verified against a live Prometheus before release: each query was executed,
+its result inspected, and panels whose metric does not exist in postgres_exporter 0.20.1
+were deleted rather than left to draw an empty graph. No panel here is aspirational.
 
-![PostgreSQL + Patroni dashboard overview](screenshots/1.png)
+# Requirements
 
-*All 22 panel screenshots live in [`screenshots/`](screenshots/).*
+| Component | Version | Notes |
+|---|---|---|
+| Grafana | 12.2+ | dashboard is in the `dashboard.grafana.app/v2` schema |
+| Prometheus | 2.x / 3.x | any |
+| postgres_exporter | 0.20.1 | one instance per node; 0.20.0 renamed `replication_slot` → `replication_slots` |
+| PostgreSQL | 13+ | developed against 18.6 |
+| Patroni | 2.1.0+ | for the Patroni Cluster row; the other 19 rows work without it |
+| node_exporter | any | for the Host CPU / Memory row only |
 
-## What makes this different
+# Install
+
+## From Grafana.com (recommended)
+
+1. Grafana → **Dashboards** → **New** → **Import**
+2. Enter dashboard ID **`25814`** and click **Load**
+3. Select your Prometheus datasource → **Import**
+
+Or import by URL: `https://grafana.com/grafana/dashboards/25814/`
+
+## From this repo
+
+Import `dashboards/postgresql-patroni.json` directly (Dashboards → New → Import → Upload JSON file).
+
+Requires Grafana 12.2+ — the JSON uses the `dashboard.grafana.app/v2` resource schema
+(`spec.elements` + `spec.layout`), not the classic `panels[]` model. On an older Grafana,
+open it once and use **Export → Export as code → Model: Classic**; the grafana.com
+catalogue only accepts the classic model.
+
+## Dashboard variables
+
+Set the four text variables at the top to match your label values:
+
+| Variable | Default | What it is |
+|---|---|---|
+| `node_job` | `node_exporter` | job name of your node_exporter targets |
+| `patroni_job` | `patroni` | job scraping Patroni's `:8008/metrics` |
+| `patroni_scope` | `postgres_cluster` | the value of `scope:` in `patroni.yml` |
+| `per_db_job` | `postgres_databases` | prefix of the `/probe` jobs, excluded from the main job picker |
+
+The rest (`job`, `instance`, `database`, `tables_job`, `tables_instance`, `node`) populate
+themselves from Prometheus.
+
+# Exporter setup
+
+## 1. Monitoring role
+
+Run [`examples/grant-monitoring-user.sql`](examples/grant-monitoring-user.sql) on the
+Patroni **leader**; it replicates.
+
+```sql
+CREATE USER u_monitor WITH PASSWORD 'CHANGEME_monitor_password';
+GRANT pg_monitor TO u_monitor;
+CREATE EXTENSION IF NOT EXISTS pg_stat_statements;
+```
+
+## 2. postgres_exporter
+
+Copy [`examples/postgres_exporter.service`](examples/postgres_exporter.service) and
+[`examples/postgres_exporter.yml`](examples/postgres_exporter.yml).
+
+The single most common failure: **`/metrics` does not read the config file.** The
+`auth_modules:` block in `postgres_exporter.yml` feeds only the multi-target `/probe`
+endpoint. `/metrics` takes its DSN from `DATA_SOURCE_NAME` in the environment. Without it
+the exporter starts, serves `/metrics`, answers scrapes, and reports `pg_up 0` forever —
+with no error in its log.
+
+Eleven collectors are off by default and are required by this dashboard:
+
+```
+--collector.buffercache_summary  --collector.database_wraparound
+--collector.long_running_transactions  --collector.postmaster
+--collector.process_idle  --collector.stat_activity_autovacuum
+--collector.stat_checkpointer  --collector.stat_statements
+--collector.stat_wal_receiver  --collector.statio_user_indexes
+--collector.xlog_location
+```
+
+# Prometheus config
+
+Full file: [`examples/prometheus.yml`](examples/prometheus.yml).
+
+```yaml
+  # 1. postgres_exporter /metrics — one target per PostgreSQL node.
+  - job_name: 'PostgreSQL Servers'
+    scrape_interval: 5s
+    scrape_timeout: 4s
+    static_configs:
+      - targets: ['pg-node-1:9187', 'pg-node-2:9187', 'pg-node-3:9187']
+
+  # 2. Patroni's own endpoint (Patroni >= 2.1.0). Source of every patroni_* metric.
+  - job_name: 'patroni'
+    scrape_interval: 5s
+    scrape_timeout: 4s
+    metrics_path: /metrics
+    static_configs:
+      - targets: ['pg-node-1:8008', 'pg-node-2:8008', 'pg-node-3:8008']
+
+  # 3. Per-database table/index statistics through the multi-target /probe endpoint.
+  - job_name: postgres_databases
+    scrape_interval: 30s
+    scrape_timeout: 20s
+    metrics_path: /probe
+    params:
+      auth_module: [postgres]
+    static_configs:
+      - targets: ['127.0.0.1:5432/appdb_1', '127.0.0.1:5432/appdb_2']
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: database
+      - target_label: __address__
+        replacement: pg-node-1:9187
+    metric_relabel_configs:
+      - source_labels: [__name__]
+        regex: 'pg_stat_user_tables_.*|pg_statio_user_tables_.*|pg_statio_user_indexes_.*'
+        action: keep
+
+  # 4. node_exporter, for the Host CPU / Memory row.
+  - job_name: node_exporter
+    static_configs:
+      - targets: ['pg-node-1:9100', 'pg-node-2:9100', 'pg-node-3:9100']
+```
+
+The `/probe` job needs its `metric_relabel_configs` keep-list. `/probe` re-runs **every**
+enabled collector per target, so ten database targets means ten copies of every
+cluster-wide metric. On the reference cluster that was 25 306 samples per cycle, of which
+93 % were duplicates, and it silently broke any query not pinned to a `job` label —
+`sum(pg_locks_count)` counted every lock eleven times.
+
+# What makes this different
 
 Most PostgreSQL dashboards are written against a metric list that someone assumed. This one
 was built the other way round: from `pg_scrape_collector_success` on a running exporter,
 which reports exactly the 26 collectors that exist, and from the `/metrics` output itself.
-
-Concretely, that means:
 
 * **Patroni cluster state is included and comes from Patroni, not the exporter.**
   `postgres_exporter` has no concept of a leader, a standby leader or a pending restart.
@@ -39,79 +173,7 @@ Concretely, that means:
   variables instead of the cluster-wide `$instance` — otherwise those 25 panels blank out
   the moment you select a standby.
 
-## Requirements
-
-| Component | Version | Notes |
-|---|---|---|
-| Grafana | 12.2+ | dashboard is in the `dashboard.grafana.app/v2` schema — see below |
-| Prometheus | 2.x / 3.x | any |
-| postgres_exporter | 0.20.1 | one instance per node; 0.20.0 renamed `replication_slot` → `replication_slots` |
-| PostgreSQL | 13+ | developed against 18.6 |
-| Patroni | 2.1.0+ | for the Patroni Cluster row; the other 19 rows work without it |
-| node_exporter | any | for the Host CPU / Memory row only |
-
-> **Schema note.** `dashboards/postgresql-patroni.json` uses Grafana's newer
-> `dashboard.grafana.app/v2` resource schema (`spec.elements` + `spec.layout`), not the
-> classic `panels[]` model. It imports into a recent Grafana as-is. If your Grafana is
-> older, or you want to publish a copy to grafana.com, open it once in Grafana and use
-> **Export → Export as code → Model: Classic** — the community dashboard catalogue only
-> accepts the classic model.
-
-## Install
-
-### 1. Create the monitoring role
-
-See [`examples/grant-monitoring-user.sql`](examples/grant-monitoring-user.sql). Run it on
-the Patroni **leader**; it replicates.
-
-### 2. Configure the exporter
-
-Copy [`examples/postgres_exporter.service`](examples/postgres_exporter.service) and
-[`examples/postgres_exporter.yml`](examples/postgres_exporter.yml).
-
-The single most common failure: **`/metrics` does not read the config file.** The
-`auth_modules:` block in `postgres_exporter.yml` feeds only the multi-target `/probe`
-endpoint. `/metrics` takes its DSN from `DATA_SOURCE_NAME` in the environment. Without it
-the exporter starts, serves `/metrics`, answers scrapes, and reports `pg_up 0` forever —
-with no error in its log.
-
-Eleven collectors are off by default and are required by this dashboard:
-`buffercache_summary`, `database_wraparound`, `long_running_transactions`, `postmaster`,
-`process_idle`, `stat_activity_autovacuum`, `stat_checkpointer`, `stat_statements`,
-`stat_wal_receiver`, `statio_user_indexes`, `xlog_location`.
-
-### 3. Configure Prometheus
-
-See [`examples/prometheus.yml`](examples/prometheus.yml). Three jobs matter:
-
-* the exporter job (default name `PostgreSQL Servers`),
-* a `patroni` job against port 8008,
-* a `postgres_databases` job using `/probe`, one target per database, for the per-table
-  and per-index metrics.
-
-The `/probe` job needs its `metric_relabel_configs` keep-list. `/probe` re-runs **every**
-enabled collector per target, so ten database targets means ten copies of every
-cluster-wide metric. On the reference cluster that was 25 306 samples per cycle, of which
-93 % were duplicates, and it silently broke any query not pinned to a `job` label —
-`sum(pg_locks_count)` counted every lock eleven times.
-
-### 4. Import the dashboard
-
-Grafana → Dashboards → New → Import → upload `dashboards/postgresql-patroni.json`.
-
-Then set the four text variables at the top of the dashboard to match your label values:
-
-| Variable | Default | What it is |
-|---|---|---|
-| `node_job` | `node_exporter` | job name of your node_exporter targets |
-| `patroni_job` | `patroni` | job scraping Patroni's `:8008/metrics` |
-| `patroni_scope` | `postgres_cluster` | the value of `scope:` in `patroni.yml` |
-| `per_db_job` | `postgres_databases` | prefix of the `/probe` jobs, excluded from the main job picker |
-
-The remaining variables (`job`, `instance`, `database`, `tables_job`, `tables_instance`,
-`node`) populate themselves from Prometheus.
-
-## What's in it
+# What's in it
 
 137 panels in 20 rows. The first six are expanded on load; the rest are collapsed, so the
 dashboard opens fast and you drill into what you need.
@@ -139,7 +201,7 @@ dashboard opens fast and you drill into what you need.
 | 8 | Host CPU / Memory |
 | 12 | Exporter Self-Monitoring |
 
-### Panels that are empty on a healthy cluster
+## Panels that are empty on a healthy cluster
 
 Some panels are supposed to be empty, and this is deliberate — they are the ones you want
 to notice when they stop being empty:
@@ -152,7 +214,7 @@ to notice when they stop being empty:
 A panel that is empty because its metric does not exist is a bug. A panel that is empty
 because nothing is wrong is a feature. This dashboard has none of the first kind.
 
-## Field notes
+# Field notes
 
 [`docs/setup-and-troubleshooting.md`](docs/setup-and-troubleshooting.md) is the full log:
 the `pg_up 0` root cause, the collector flags and the grants each one needs, enabling
@@ -163,7 +225,17 @@ the dashboard rebuild.
 It is written as a record of real failures rather than as a manual, which makes it more
 useful than it looks — most of it is things that are not in any documentation.
 
-## Credits
+# A note on the examples
+
+Every credential in this repository is a placeholder (`CHANGEME_*`). Every host name, IP
+address and database name is a placeholder (`pg-node-1`, `10.0.0.x`, `appdb_1`). Replace
+them; do not commit the real ones.
+
+# License
+
+Apache-2.0 — see [LICENSE](LICENSE).
+
+## Attribution
 
 This dashboard began as a rebuild of
 [**PostgreSQL Monitoring Dashboard, grafana.com ID 24298**](https://grafana.com/grafana/dashboards/24298)
@@ -177,16 +249,5 @@ several panel ideas are nbari's; the queries are not. If you run nbari's exporte
 nbari's dashboard — it is the right one for that exporter, and it is better than this one
 at monitoring what that exporter measures.
 
-## License
-
-Apache-2.0. See [LICENSE](LICENSE).
-
-The upstream dashboard is BSD-3-Clause via nbari/pg_exporter, which imposes no
-share-alike requirement, so this derivative is distributed under Apache-2.0 with
-attribution preserved above.
-
-## A note on the examples
-
-Every credential in this repository is a placeholder (`CHANGEME_*`). Every host name, IP
-address and database name is a placeholder (`pg-node-1`, `10.0.0.x`, `appdb_1`). Replace
-them; do not commit the real ones.
+The upstream dashboard is BSD-3-Clause, which imposes no share-alike requirement, so this
+derivative is distributed under Apache-2.0 with attribution preserved above.
