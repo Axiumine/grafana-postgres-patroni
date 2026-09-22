@@ -9,9 +9,9 @@ query was executed, its result inspected, and panels whose metric does not exist
 postgres_exporter 0.20.1 were deleted rather than left to draw an empty graph. No panel
 here is aspirational.
 
-<!-- Add a screenshot before publishing: save it as screenshots/dashboard-overview.png
-     and replace this comment with:  ![dashboard overview](screenshots/dashboard-overview.png)
-     grafana.com's listing wants one too. -->
+![PostgreSQL + Patroni dashboard overview](screenshots/1.png)
+
+*All 22 panel screenshots live in [`screenshots/`](screenshots/).*
 
 ## What makes this different
 
