@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">PostgreSQL + Patroni monitoring</title>
+  <rect width="512" height="512" rx="112" fill="#2563eb"/>
+  <path d="M136 150v212a120 40 0 0 0 240 0V150a120 40 0 0 0-240 0z" fill="#fff"/>
+  <path d="M136 150a120 40 0 0 0 240 0" fill="none" stroke="#2563eb" stroke-width="12"/>
+  <path d="M164 276h46l26-50 34 92 28-64 14 22h36" fill="none" stroke="#2563eb" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
