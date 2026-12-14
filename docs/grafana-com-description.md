@@ -1,6 +1,6 @@
 **This is the PostgreSQL 18 edition.** For PostgreSQL 19 use [dashboard 26211](https://grafana.com/grafana/dashboards/26211/).
 
-A 137-panel Grafana dashboard for a Patroni-managed PostgreSQL cluster scraped by prometheus-community/postgres_exporter v0.20.1, plus the field notes from getting there.
+A 137-panel Grafana dashboard for a Patroni-managed PostgreSQL cluster scraped by prometheus-community/postgres_exporter v0.21.1, plus the field notes from getting there.
 
 Most PostgreSQL dashboards are written against a metric list that someone assumed. This one was built the other way round: from pg_scrape_collector_success on a running exporter, which reports exactly the 26 collectors that exist, and from the /metrics output itself.
 
@@ -10,7 +10,7 @@ Most PostgreSQL dashboards are written against a metric list that someone assume
 |---|---|---|
 | Grafana | 12.2+ | dashboard is in the `dashboard.grafana.app/v2` schema, see below |
 | Prometheus | 2.x / 3.x | any |
-| postgres_exporter | 0.20.1 | one instance per node; 0.20.0 renamed `replication_slot` → `replication_slots` |
+| postgres_exporter | 0.21.1 | verified on 0.20.1 and 0.21.1; one instance per node; 0.20.0 renamed `replication_slot` → `replication_slots` |
 | PostgreSQL | 13+ | developed against 18.6, verified on 18.7. For PostgreSQL 19 use [dashboard 26211](https://grafana.com/grafana/dashboards/26211/) |
 | Patroni | 2.1.0+ | for the Patroni Cluster row; the other 19 rows work without it |
 | node_exporter | any | for the Host CPU / Memory row only |

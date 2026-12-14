@@ -34,7 +34,7 @@
       }
     ],
     "cursorSync": "Crosshair",
-    "description": "Full postgres_exporter v0.20.1 coverage for a Patroni-managed PostgreSQL cluster: Patroni cluster state, checkpoints, WAL, vacuum horizon, locks, replication, per-table and per-index statistics, buffer cache, host and exporter self-monitoring. Every panel verified against live data.",
+    "description": "Full postgres_exporter v0.21.1 coverage for a Patroni-managed PostgreSQL cluster: Patroni cluster state, checkpoints, WAL, vacuum horizon, locks, replication, per-table and per-index statistics, buffer cache, host and exporter self-monitoring. Every panel verified against live data.",
     "editable": true,
     "elements": {
       "panel-1": {
@@ -4469,7 +4469,7 @@
         "spec": {
           "id": 2132,
           "title": "Freeze Age / Wraparound Pressure",
-          "description": "Database freeze age as a percentage of autovacuum_freeze_max_age. Rising values indicate wraparound risk and make vacuum health a database-level concern, not just a table-level one.",
+          "description": "Age of the oldest unfrozen transaction ID and multixact ID per database, in transactions. Autovacuum forces an aggressive freeze when the xid age reaches autovacuum_freeze_max_age (default 200 million); wraparound protection stops writes near 2 billion. Rising values make vacuum health a database-level concern, not just a table-level one.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -4483,7 +4483,7 @@
                       "group": "prometheus",
                       "version": "v0",
                       "spec": {
-                        "expr": "pg_database_wraparound_age_datfrozenxid_seconds{job=\"$job\", instance=\"$instance\", datname=~\"$database\"}",
+                        "expr": "max by (datname) (pg_database_wraparound_age_datfrozenxid{job=\"$job\", instance=\"$instance\", datname=~\"$database\"} or pg_database_wraparound_age_datfrozenxid_seconds{job=\"$job\", instance=\"$instance\", datname=~\"$database\"})",
                         "legendFormat": "xid freeze age {{datname}}"
                       },
                       "labels": {
@@ -4503,7 +4503,7 @@
                       "group": "prometheus",
                       "version": "v0",
                       "spec": {
-                        "expr": "pg_database_wraparound_age_datminmxid_seconds{job=\"$job\", instance=\"$instance\", datname=~\"$database\"}",
+                        "expr": "max by (datname) (pg_database_wraparound_age_datminmxid{job=\"$job\", instance=\"$instance\", datname=~\"$database\"} or pg_database_wraparound_age_datminmxid_seconds{job=\"$job\", instance=\"$instance\", datname=~\"$database\"})",
                         "legendFormat": "multixact freeze age {{datname}}"
                       },
                       "labels": {
@@ -4541,7 +4541,7 @@
               },
               "fieldConfig": {
                 "defaults": {
-                  "unit": "s",
+                  "unit": "short",
                   "thresholds": {
                     "mode": "absolute",
                     "steps": [
@@ -17192,7 +17192,7 @@
       "patroni",
       "monitoring",
       "postgres_exporter",
-      "0.20.1"
+      "0.21.1"
     ],
     "timeSettings": {
       "timezone": "browser",
@@ -17212,7 +17212,7 @@
       "hideTimepicker": false,
       "fiscalYearStartMonth": 0
     },
-    "title": "PostgreSQL + Patroni — postgres_exporter 0.20.1",
+    "title": "PostgreSQL + Patroni — postgres_exporter 0.21.1",
     "variables": [
       {
         "kind": "DatasourceVariable",

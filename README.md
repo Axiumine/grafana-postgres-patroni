@@ -15,10 +15,10 @@ Published on Grafana.com in two editions with the same panels and queries:
 
 A 137-panel Grafana dashboard for a Patroni-managed PostgreSQL cluster scraped by
 [prometheus-community/postgres_exporter](https://github.com/prometheus-community/postgres_exporter)
-v0.20.1, plus the field notes from getting there.
+v0.21.1, plus the field notes from getting there.
 
 Every panel was verified against a live Prometheus before release: each query was executed,
-its result inspected, and panels whose metric does not exist in postgres_exporter 0.20.1
+its result inspected, and panels whose metric does not exist in postgres_exporter 0.21.1
 were deleted rather than left to draw an empty graph. No panel here is aspirational.
 
 # Requirements
@@ -27,7 +27,7 @@ were deleted rather than left to draw an empty graph. No panel here is aspiratio
 |---|---|---|
 | Grafana | 12.2+ | dashboard is in the `dashboard.grafana.app/v2` schema |
 | Prometheus | 2.x / 3.x | any |
-| postgres_exporter | 0.20.1 | one instance per node; 0.20.0 renamed `replication_slot` → `replication_slots` |
+| postgres_exporter | 0.21.1 | verified on 0.20.1 and 0.21.1; one instance per node; 0.20.0 renamed `replication_slot` → `replication_slots` |
 | PostgreSQL | 13+ | verified on 18.7 and 19.0 |
 | Patroni | 2.1.0+ | for the Patroni Cluster row; the other 19 rows work without it |
 | node_exporter | any | for the Host CPU / Memory row only |
@@ -68,7 +68,7 @@ themselves from Prometheus.
 # PostgreSQL 19
 
 Dashboard **26211** is the PostgreSQL 19 edition; **25814** stays as the PostgreSQL 18 edition. Verified on a live Patroni cluster after an in-place `pg_upgrade` from 18.7 to 19.0, with
-postgres_exporter 0.20.1 unchanged: all collectors report success and all 201 panel queries
+postgres_exporter 0.20.1 and again on 0.21.1: all collectors report success and all 201 panel queries
 execute. No dashboard change was needed. 19 removed `pg_settings_escape_string_warning` and
 replaced `pg_settings_io_workers` with `io_min_workers` / `io_max_workers`; no panel reads the
 removed ones. Re-run the check on your own cluster with

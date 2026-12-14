@@ -1,6 +1,6 @@
 **This is the PostgreSQL 19 edition.** For PostgreSQL 18 use [dashboard 25814](https://grafana.com/grafana/dashboards/25814/).
 
-A 137-panel Grafana dashboard for a Patroni-managed PostgreSQL cluster scraped by prometheus-community/postgres_exporter v0.20.1, plus the field notes from getting there.
+A 137-panel Grafana dashboard for a Patroni-managed PostgreSQL cluster scraped by prometheus-community/postgres_exporter v0.21.1, plus the field notes from getting there.
 
 Most PostgreSQL dashboards are written against a metric list that someone assumed. This one was built the other way round: from pg_scrape_collector_success on a running exporter, which reports exactly the 26 collectors that exist, and from the /metrics output itself.
 
@@ -10,7 +10,7 @@ Most PostgreSQL dashboards are written against a metric list that someone assume
 |---|---|---|
 | Grafana | 12.2+ | dashboard is in the `dashboard.grafana.app/v2` schema, see below |
 | Prometheus | 2.x / 3.x | any |
-| postgres_exporter | 0.20.1 | one instance per node; 0.20.0 renamed `replication_slot` → `replication_slots` |
+| postgres_exporter | 0.21.1 | verified on 0.20.1 and 0.21.1; one instance per node; 0.20.0 renamed `replication_slot` → `replication_slots` |
 | PostgreSQL | 13+ | verified on 19.0. For PostgreSQL 18 use [dashboard 25814](https://grafana.com/grafana/dashboards/25814/) |
 | Patroni | 2.1.0+ | for the Patroni Cluster row; the other 19 rows work without it |
 | node_exporter | any | for the Host CPU / Memory row only |
@@ -56,7 +56,7 @@ A panel that is empty because its metric does not exist is a bug. A panel that i
 
 ## PostgreSQL 19
 
-Same panels and queries as the [PostgreSQL 18 edition (dashboard 25814)](https://grafana.com/grafana/dashboards/25814/), verified on a live Patroni cluster after an in-place `pg_upgrade` from 18.7 to 19.0, with postgres_exporter 0.20.1 unchanged: all collectors report success and all 201 panel queries execute without error. PostgreSQL 19 removed the `escape_string_warning` setting and replaced `io_workers` with `io_min_workers` / `io_max_workers`; no panel reads either of the removed ones.
+Same panels and queries as the [PostgreSQL 18 edition (dashboard 25814)](https://grafana.com/grafana/dashboards/25814/), verified on a live Patroni cluster after an in-place `pg_upgrade` from 18.7 to 19.0, with postgres_exporter 0.20.1 and again on 0.21.1: all collectors report success and all 201 panel queries execute without error. PostgreSQL 19 removed the `escape_string_warning` setting and replaced `io_workers` with `io_min_workers` / `io_max_workers`; no panel reads either of the removed ones.
 
 ## Prometheus
 

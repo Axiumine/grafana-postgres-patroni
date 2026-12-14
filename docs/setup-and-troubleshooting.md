@@ -952,3 +952,19 @@ removed ones. 19 also adds the `autovacuum_*_score_weight` settings and `autovac
 * **TimescaleDB.** Release 2.32.3 builds for PostgreSQL 15-18 only; 19 support exists only on the
   development branch. If you preload it, build a pinned commit, rehearse it, and raise `max_worker_processes`
   (it logs "no available background worker slots" at 8).
+
+## 8. postgres_exporter 0.21
+
+0.21.1 (0.21.0 has the same code, 0.21.1 only fixes container publishing) replaced 0.20.1 on all three nodes, one at a time, keeping the old binary next to the new one for rollback. The collector set is the same 26, all report success, and all 201 panel queries execute without error, checked with [`tools/verify-queries.py`](../tools/verify-queries.py) before and after. With this setup no metric was removed and no label changed. New: `pg_database_wraparound_age_datfrozenxid` and `pg_database_wraparound_age_datminmxid`, plus `failover`, `synced` and `inactive_since` on `pg_replication_slots_*`.
+
+### 8a. The one dashboard change
+
+The two `pg_database_wraparound_age_*_seconds` metrics hold transaction counts, not seconds. 0.21 adds unit-correct gauges and keeps the `_seconds` names as deprecated aliases with the same values. The "Freeze Age / Wraparound Pressure" panel now reads the new names, falls back to the old ones with `or` (so it still works on 0.20.x), and shows the values as plain numbers instead of a duration.
+
+### 8b. What to know before upgrading
+
+* Non-negative 64-bit counters wrap at 2^53. A counter above that value shows one false `rate()` spike on the first scrape after the upgrade. No metric here comes anywhere near it. `--no-wrap-large-counters` keeps the old conversion.
+* `DATA_SOURCE_NAME`, `DATA_SOURCE_USER` and `DATA_SOURCE_PASS` are not deprecated. The `DATA_SOURCE_URI*` and `PG_EXPORTER_*` variables are, and will be removed in 0.22.0.
+* `--web.max-requests` defaults to 40 per endpoint. A `/probe` job covering many databases could hit it; `0` removes the limit.
+* A collector that fails part way through a scrape now drops all of its metrics instead of exposing the partial set.
+* `/probe` runs every collector against every database, so collectors whose extension is missing in a database (`pg_buffercache`, `pg_stat_statements`) log an error per probe. The keep-list in `metric_relabel_configs` already discards their output.
