@@ -17212,7 +17212,7 @@
       "hideTimepicker": false,
       "fiscalYearStartMonth": 0
     },
-    "title": "PostgreSQL 18 + Patroni — postgres_exporter 0.20.1",
+    "title": "PostgreSQL + Patroni — postgres_exporter 0.20.1",
     "variables": [
       {
         "kind": "DatasourceVariable",

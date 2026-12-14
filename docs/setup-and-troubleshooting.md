@@ -902,3 +902,53 @@ On an idle cluster 16 expressions legitimately return nothing: the lock-wait pan
 backend panels, "Tables Since Last Automatic Maintenance" (autovacuum has not fired yet) and the
 WAL-receiver panels (those only exist on a standby — select pg-node-2 or pg-node-3 in `$instance`). Those are
 correct queries with no data, not broken panels.
+
+## 7. Upgrading the cluster to PostgreSQL 19
+
+Done in place with `pg_upgrade` on a 3-node Patroni cluster (leader `pg-node-2`, about 1 GB of data,
+62 databases): 31 s for the upgrade itself, a few minutes of downtime in total. postgres_exporter
+0.20.1 and this dashboard needed **no changes**: all 26 collectors keep reporting success and all 201
+panel queries execute, checked with [`tools/verify-queries.py`](../tools/verify-queries.py) against the
+live Prometheus before and after.
+
+### 7a. Settings that disappear or change in 19
+
+`pg_settings_escape_string_warning` is gone, and `pg_settings_io_workers` is replaced by
+`pg_settings_io_min_workers` and `pg_settings_io_max_workers`. Nothing in this dashboard reads the
+removed ones. 19 also adds the `autovacuum_*_score_weight` settings and `autovacuum_max_parallel_workers`.
+
+### 7b. Order of operations that worked
+
+1. Install the 19 packages **next to** 18 on every node. Set `create_main_cluster = false` in
+   `/etc/postgresql-common/createcluster.d/` first, so apt does not create a second cluster.
+2. Take a fresh full pgBackRest backup and save `patronictl show-config` to a file.
+3. Rehearse on a scratch copy: `pgbackrest restore` into a temporary directory (let it reach consistency and
+   promote), then `pg_upgrade --check`. This is where the real blocker showed up (7c).
+4. Stop Patroni on the standbys, then on the leader. Run `pg_upgrade` on the leader in copy mode (not
+   `--link`), so the 18 data directory stays intact as a rollback.
+5. Point `data_dir`, `bin_dir` and `config_dir` in `patroni.yml` at 19, run `patronictl remove`, and start
+   Patroni on the leader. The system identifier changed, so the cluster must be re-registered in the DCS.
+6. Re-apply the saved DCS config with `patronictl edit-config --replace`, then `patronictl restart --pending`.
+7. Start Patroni on the standbys. They rebuild with `pg_basebackup`.
+8. `ALTER EXTENSION ... UPDATE` (the `update_extensions.sql` that pg_upgrade writes), then
+   `vacuumdb --all --analyze-in-stages --missing-stats-only`.
+9. pgBackRest: change `pg1-path`, run `stanza-upgrade`, `check`, and take a new full backup.
+
+### 7c. What nearly broke it
+
+* **Invalid databases block `pg_upgrade`.** A database whose `DROP DATABASE` was interrupted has
+  `datconnlimit = -2`, and `pg_upgrade --check` stops with "All non-template0 databases must allow
+  connections". Find them with `SELECT datname FROM pg_database WHERE datconnlimit = -2` and drop them first.
+  Anything that creates and drops databases in a loop (test harnesses) makes this likely.
+* **`patronictl edit-config` after the DCS wipe.** `patronictl remove` deletes the dynamic configuration
+  too. The leader comes back with the `bootstrap.dcs` defaults: no `shared_preload_libraries`, so
+  `pg_stat_statements` errors in the exporter log until the saved config is re-applied.
+* **`stanza-upgrade` fails with "unable to acquire lock ... main-archive-1.lock"** while an async
+  `archive-push` is still running against the old stanza. Retry it; do not leave `pgbackrest stop` active, because
+  `stanza-upgrade` then fails with "stop file exists for stanza".
+* **A recovery from a backup does not promote by itself.** For the rehearsal, `recovery_target = 'immediate'`
+  and `recovery_target_action = 'promote'` return before promotion finishes. Wait for `pg_is_in_recovery()`
+  to turn false before stopping it, or `pg_upgrade` refuses: "shut down while in recovery mode".
+* **TimescaleDB.** Release 2.32.3 builds for PostgreSQL 15-18 only; 19 support exists only on the
+  development branch. If you preload it, build a pinned commit, rehearse it, and raise `max_worker_processes`
+  (it logs "no available background worker slots" at 8).

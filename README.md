@@ -1,9 +1,13 @@
 # PostgreSQL + Patroni monitoring | postgres_exporter
 
-[![Grafana Dashboard](https://img.shields.io/badge/Grafana-25814-orange?logo=grafana)](https://grafana.com/grafana/dashboards/25814/)
+[![Grafana Dashboard PostgreSQL 18](https://img.shields.io/badge/Grafana-25814_PG18-orange?logo=grafana)](https://grafana.com/grafana/dashboards/25814/)
+[![Grafana Dashboard PostgreSQL 19](https://img.shields.io/badge/Grafana-26211_PG19-orange?logo=grafana)](https://grafana.com/grafana/dashboards/26211/)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 
-Published on Grafana.com: **[PostgreSQL + Patroni monitoring — ID 25814](https://grafana.com/grafana/dashboards/25814/)**
+Published on Grafana.com in two editions with the same panels and queries:
+
+* **[PostgreSQL 18 + Patroni — ID 25814](https://grafana.com/grafana/dashboards/25814/)**
+* **[PostgreSQL 19 + Patroni — ID 26211](https://grafana.com/grafana/dashboards/26211/)**
 
 ![Screenshots](screenshots/1.png)
 
@@ -24,7 +28,7 @@ were deleted rather than left to draw an empty graph. No panel here is aspiratio
 | Grafana | 12.2+ | dashboard is in the `dashboard.grafana.app/v2` schema |
 | Prometheus | 2.x / 3.x | any |
 | postgres_exporter | 0.20.1 | one instance per node; 0.20.0 renamed `replication_slot` → `replication_slots` |
-| PostgreSQL | 13+ | developed against 18.6 |
+| PostgreSQL | 13+ | verified on 18.7 and 19.0 |
 | Patroni | 2.1.0+ | for the Patroni Cluster row; the other 19 rows work without it |
 | node_exporter | any | for the Host CPU / Memory row only |
 
@@ -33,7 +37,7 @@ were deleted rather than left to draw an empty graph. No panel here is aspiratio
 ## From Grafana.com (recommended)
 
 1. Grafana → **Dashboards** → **New** → **Import**
-2. Enter dashboard ID **`25814`** and click **Load**
+2. Enter dashboard ID **`25814`** (PostgreSQL 18) or **`26211`** (PostgreSQL 19) and click **Load**
 3. Select your Prometheus datasource → **Import**
 
 Or import by URL: `https://grafana.com/grafana/dashboards/25814/`
@@ -60,6 +64,16 @@ Set the four text variables at the top to match your label values:
 
 The rest (`job`, `instance`, `database`, `tables_job`, `tables_instance`, `node`) populate
 themselves from Prometheus.
+
+# PostgreSQL 19
+
+Dashboard **26211** is the PostgreSQL 19 edition; **25814** stays as the PostgreSQL 18 edition. Verified on a live Patroni cluster after an in-place `pg_upgrade` from 18.7 to 19.0, with
+postgres_exporter 0.20.1 unchanged: all collectors report success and all 201 panel queries
+execute. No dashboard change was needed. 19 removed `pg_settings_escape_string_warning` and
+replaced `pg_settings_io_workers` with `io_min_workers` / `io_max_workers`; no panel reads the
+removed ones. Re-run the check on your own cluster with
+[`tools/verify-queries.py`](tools/verify-queries.py). The upgrade procedure and what nearly
+broke it are in [`docs/setup-and-troubleshooting.md`](docs/setup-and-troubleshooting.md) §7.
 
 # Exporter setup
 
