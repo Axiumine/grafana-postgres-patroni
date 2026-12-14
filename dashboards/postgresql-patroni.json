@@ -634,7 +634,7 @@
                       "group": "prometheus",
                       "version": "v0",
                       "spec": {
-                        "expr": "time() - pg_long_running_transactions_oldest_timestamp_seconds{job=\"$job\", instance=\"$instance\"}",
+                        "expr": "pg_long_running_transactions_oldest_timestamp_seconds{job=\"$job\", instance=\"$instance\"}",
                         "legendFormat": "oldest long-running transaction age"
                       },
                       "labels": {
@@ -11852,7 +11852,7 @@
                       "group": "prometheus",
                       "version": "v0",
                       "spec": {
-                        "expr": "(time() - pg_long_running_transactions_oldest_timestamp_seconds{job=\"$job\", instance=\"$instance\"} and pg_long_running_transactions_oldest_timestamp_seconds{job=\"$job\", instance=\"$instance\"} > 0) or vector(0)",
+                        "expr": "pg_long_running_transactions_oldest_timestamp_seconds{job=\"$job\", instance=\"$instance\"}",
                         "instant": true
                       },
                       "labels": {
