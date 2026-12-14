@@ -17184,7 +17184,32 @@
         ]
       }
     },
-    "links": [],
+    "links": [
+      {
+        "title": "PostgreSQL 18 edition",
+        "type": "link",
+        "icon": "external link",
+        "tooltip": "grafana.com dashboard 25814, PostgreSQL 18",
+        "url": "https://grafana.com/grafana/dashboards/25814/",
+        "tags": [],
+        "asDropdown": false,
+        "targetBlank": true,
+        "includeVars": false,
+        "keepTime": false
+      },
+      {
+        "title": "PostgreSQL 19 edition",
+        "type": "link",
+        "icon": "external link",
+        "tooltip": "grafana.com dashboard 26211, PostgreSQL 19",
+        "url": "https://grafana.com/grafana/dashboards/26211/",
+        "tags": [],
+        "asDropdown": false,
+        "targetBlank": true,
+        "includeVars": false,
+        "keepTime": false
+      }
+    ],
     "liveNow": false,
     "preload": false,
     "tags": [
@@ -17212,7 +17237,7 @@
       "hideTimepicker": false,
       "fiscalYearStartMonth": 0
     },
-    "title": "PostgreSQL 18 + Patroni — postgres_exporter 0.20.1",
+    "title": "PostgreSQL + Patroni — postgres_exporter 0.20.1",
     "variables": [
       {
         "kind": "DatasourceVariable",

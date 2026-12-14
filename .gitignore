@@ -6,3 +6,5 @@
 *.swo
 *.bak
 *.tmp
+__pycache__/
+*.pyc
