@@ -1,3 +1,5 @@
+**This is the PostgreSQL 18 edition.** For PostgreSQL 19 use [dashboard 26211](https://grafana.com/grafana/dashboards/26211/).
+
 A 137-panel Grafana dashboard for a Patroni-managed PostgreSQL cluster scraped by prometheus-community/postgres_exporter v0.20.1, plus the field notes from getting there.
 
 Most PostgreSQL dashboards are written against a metric list that someone assumed. This one was built the other way round: from pg_scrape_collector_success on a running exporter, which reports exactly the 26 collectors that exist, and from the /metrics output itself.
