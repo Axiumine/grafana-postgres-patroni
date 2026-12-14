@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/images/logo.svg" alt="PostgreSQL + Patroni monitoring logo" width="160" height="160">
+</p>
+
 # PostgreSQL + Patroni monitoring | postgres_exporter
 
 [![Grafana Dashboard PostgreSQL 18](https://img.shields.io/badge/Grafana-25814_PG18-orange?logo=grafana)](https://grafana.com/grafana/dashboards/25814/)
