@@ -7206,7 +7206,8 @@
                       "spec": {
                         "expr": "pg_static{job=\"$job\", instance=\"$instance\"}",
                         "legendFormat": "{{version}}",
-                        "instant": true
+                        "instant": true,
+                        "format": "table"
                       },
                       "labels": {
                         "grafana.app/export-label": "prometheus-1",
@@ -8321,7 +8322,20 @@
                   },
                   "unit": "s"
                 },
-                "overrides": []
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Query ID"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "string"
+                      }
+                    ]
+                  }
+                ]
               }
             }
           }
@@ -8443,7 +8457,20 @@
                   },
                   "unit": "s"
                 },
-                "overrides": []
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Query ID"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "string"
+                      }
+                    ]
+                  }
+                ]
               }
             }
           }
