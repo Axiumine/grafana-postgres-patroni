@@ -13,6 +13,8 @@ Published on Grafana.com in two editions with the same panels and queries:
 * **[PostgreSQL 18 + Patroni — ID 25814](https://grafana.com/grafana/dashboards/25814/)**
 * **[PostgreSQL 19 + Patroni — ID 26211](https://grafana.com/grafana/dashboards/26211/)**
 
+[![Promo video preview, click to watch on YouTube](docs/video/preview.gif)](https://youtu.be/bSUgAkffSu4)
+
 [Watch the full video on YouTube](https://youtu.be/bSUgAkffSu4) · [Play or download the 720p MP4](https://github.com/Axiumine/grafana-postgres-patroni/raw/main/docs/video/grafana-postgres-patroni-720p.mp4)
 
 ![Screenshots](screenshots/1.png)
