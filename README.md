@@ -17,8 +17,6 @@ https://github.com/user-attachments/assets/8e3d11bd-a7c2-4ace-b9f1-0c05da2684ef
 
 [Watch the full video on YouTube](https://youtu.be/bSUgAkffSu4)
 
-![Screenshots](screenshots/1.png)
-
 [22 screenshots →](screenshots/)
 
 A 137-panel Grafana dashboard for a Patroni-managed PostgreSQL cluster scraped by
