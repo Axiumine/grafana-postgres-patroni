@@ -13,6 +13,8 @@ Published on Grafana.com in two editions with the same panels and queries:
 * **[PostgreSQL 18 + Patroni — ID 25814](https://grafana.com/grafana/dashboards/25814/)**
 * **[PostgreSQL 19 + Patroni — ID 26211](https://grafana.com/grafana/dashboards/26211/)**
 
+https://github.com/user-attachments/assets/8e3d11bd-a7c2-4ace-b9f1-0c05da2684ef
+
 [Watch the full video on YouTube](https://youtu.be/bSUgAkffSu4)
 
 ![Screenshots](screenshots/1.png)
