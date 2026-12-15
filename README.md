@@ -13,6 +13,10 @@ Published on Grafana.com in two editions with the same panels and queries:
 * **[PostgreSQL 18 + Patroni — ID 25814](https://grafana.com/grafana/dashboards/25814/)**
 * **[PostgreSQL 19 + Patroni — ID 26211](https://grafana.com/grafana/dashboards/26211/)**
 
+<video src="https://github.com/Axiumine/grafana-postgres-patroni/raw/main/docs/video/grafana-postgres-patroni-720p.mp4" poster="https://github.com/Axiumine/grafana-postgres-patroni/raw/main/docs/video/poster.jpg" controls muted width="100%"></video>
+
+[Watch on YouTube](https://youtu.be/bSUgAkffSu4)
+
 ![Screenshots](screenshots/1.png)
 
 [22 screenshots →](screenshots/)
