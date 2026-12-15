@@ -15,7 +15,7 @@ Published on Grafana.com in two editions with the same panels and queries:
 
 [![Promo video preview, click to watch on YouTube](docs/video/preview.gif)](https://youtu.be/bSUgAkffSu4)
 
-[Watch the full video on YouTube](https://youtu.be/bSUgAkffSu4) · [Download the 720p MP4](docs/video/grafana-postgres-patroni-720p.mp4)
+[Watch the full video on YouTube](https://youtu.be/bSUgAkffSu4) · [Play or download the 720p MP4](https://github.com/Axiumine/grafana-postgres-patroni/raw/main/docs/video/grafana-postgres-patroni-720p.mp4)
 
 ![Screenshots](screenshots/1.png)
 
