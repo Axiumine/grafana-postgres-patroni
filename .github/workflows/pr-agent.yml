@@ -17,7 +17,7 @@ jobs:
       issues: write
       pull-requests: write
     # Axiumine/.github, branch ci/pr-agent
-    uses: Axiumine/.github/.github/workflows/pr-agent.yml@d087dac95a951ad3a2ad646d953cf8639c4db6cf
+    uses: Axiumine/.github/.github/workflows/pr-agent.yml@e5c9fadba29766c14b38f788fb260bdf9fe88fca
     secrets:
       PR_AGENT_API_BASE: ${{ secrets.PR_AGENT_API_BASE }}
       PR_AGENT_API_KEY: ${{ secrets.PR_AGENT_API_KEY }}
